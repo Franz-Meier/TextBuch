@@ -1,0 +1,153 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Songbuch</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#5b3fd1">
+<meta name="claude:search" content="Eine Notiz-App für Songtexte mit Beats. Man schreibt Texte, verknüpft Audiodateien oder baut einen Drumbeat. Sieht aus wie ein liniertes Heft.">
+<style>
+:root{--bg:#e9eef6;--paper:#fbfcff;--ink:#18213a;--line:#c9d6ee;--acc:#5b3fd1;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121829;--paper:#1a2238;--ink:#e8ecfa;--line:#303c60;--acc:#a893ff;--on:#121829;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121829;--paper:#1a2238;--ink:#e8ecfa;--line:#303c60;--acc:#a893ff;--on:#121829;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem}h1{margin:0 0 .8rem;font:700 2rem Georgia,serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,.file{min-height:44px;padding:.4rem .8rem;border:1px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer}
+.p{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.6rem 0}
+.song{display:block;width:100%;text-align:left;margin-bottom:.5rem}
+#title{width:100%;border:0;background:none;font:700 1.5rem Georgia,serif}
+#text{outline-offset:2px;white-space:pre-wrap;overflow-wrap:anywhere;width:100%;min-height:70vh;border:0;border-radius:8px;padding:0 .8rem;line-height:32px;font:17px/32px Georgia,serif;background:var(--paper) repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);background-attachment:local}
+audio{width:100%}.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;align-items:center;font-size:.8rem}
+.grid button{padding:0;min-height:36px}.grid .on{background:var(--acc)}.grid .beat{border-color:var(--acc)}.mix{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin-top:.5rem}.mix input{width:60%}.grid .now{outline:2px solid var(--ink)}
+[hidden]{display:none!important}#text:empty::before{content:'Schreib deine erste Zeile …';opacity:.5}summary{min-height:44px;padding:.6rem 0;font-weight:700;cursor:pointer}.c{width:40px;padding:0;font-weight:700}.m{display:inline-block;padding:0 .5rem;border-radius:12px;background:var(--acc);color:var(--on);font:13px/24px system-ui;cursor:pointer;user-select:none}#desc{flex:1;min-width:10rem;min-height:44px;padding:0 .6rem;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+#pad{position:relative}.note{position:absolute;width:150px;background:#ffe977;color:#222;border-radius:3px;box-shadow:0 3px 8px #0005;z-index:2}.bar{display:flex;justify-content:space-between;touch-action:none;cursor:move;padding:0 .5rem;line-height:32px}.bar button{min-height:32px;border:0;background:none;color:#222}.note textarea{width:100%;height:80px;border:0;background:none;color:#222;padding:0 .5rem}#ytbox iframe{width:100%;aspect-ratio:16/9;border:0}#yturl,#word{flex:1;min-width:8rem;min-height:44px;padding:0 .6rem;border:1px solid var(--line);border-radius:8px;background:var(--paper)}a{color:var(--acc)}#micstop{position:fixed;left:1rem;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));background:#c4182b;color:#fff;font-weight:700;z-index:9}
+</style></head><body><main>
+<section id="list"><h1>Songbuch</h1><button class="p" id="new">Neuer Song</button><div class="row"></div><div id="songs"></div></section>
+<section id="edit" hidden>
+<div class="row"><button id="back">Zurück</button><button id="del">Song löschen</button></div>
+<input id="title" placeholder="Songtitel" aria-label="Songtitel">
+<div class="row" id="tools">
+<button class="c" data-c="foreColor" data-v="#e0455a" style="color:#e0455a" aria-label="Schrift rot">A</button>
+<button class="c" data-c="foreColor" data-v="#2f86d6" style="color:#2f86d6" aria-label="Schrift blau">A</button>
+<button class="c" data-c="foreColor" data-v="#27965a" style="color:#27965a" aria-label="Schrift grün">A</button>
+<button class="c" data-c="hiliteColor" data-v="rgba(255,210,0,.4)" style="background:rgba(255,210,0,.4)" aria-label="Gelb markieren">M</button>
+<button class="c" data-c="hiliteColor" data-v="rgba(255,80,170,.35)" style="background:rgba(255,80,170,.35)" aria-label="Pink markieren">M</button>
+<button data-c="removeFormat">Normal</button><button id="mark">Beat-Marke setzen</button></div>
+<div class="row"><button id="addnote">+ Klebezettel</button></div>
+<div id="pad"><div id="text" lang="en" spellcheck="true" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Songtext"></div></div>
+<details><summary>Wort nachschlagen</summary>
+<div class="row"><select id="dir" aria-label="Richtung"><option value="de|en">Deutsch → Englisch</option><option value="en|de">Englisch → Deutsch</option></select><input id="word" aria-label="Wort" placeholder="Wort"><button id="look">Übersetzen</button></div>
+<p id="res" aria-live="polite"></p><p><a id="dict" href="https://www.dict.cc/" target="_blank" rel="noopener">Im Wörterbuch dict.cc öffnen</a></p></details>
+<details id="micbox"><summary>Diktieren (Mikrofon)</summary>
+<p>Am besten mit Kopfhörern. Die Spracherkennung läuft meist über einen Online-Dienst des Browser-Anbieters.</p>
+<div class="row"><select id="lang" aria-label="Sprache"><option value="en-US">Englisch</option><option value="de-DE">Deutsch</option></select><button id="micask">Diktat vorbereiten</button><button id="micgo" class="p" hidden>Ja, Mikrofon jetzt einschalten</button></div>
+<p id="mics" aria-live="polite"></p></details>
+<details><summary>Beats und Sampler</summary>
+<h3>YouTube-Beat</h3><div class="row"><input id="yturl" type="url" placeholder="YouTube-Link einfügen" aria-label="YouTube-Link"><button id="ytgo">Laden</button></div><p id="ytmsg"></p><div id="ytbox"></div>
+<h3>Eigener Beat</h3>
+<label class="file">Audiodatei wählen<input type="file" id="file" accept="audio/*" hidden></label>
+<p id="bn"></p><audio id="player" controls loop hidden></audio>
+<h3>Drumcomputer</h3>
+<div class="row"><button class="p" id="play">Abspielen</button><label>Tempo <span id="bv"></span><br><input type="range" id="bpm" min="60" max="180"></label></div>
+<div class="row"><input id="desc" placeholder="z. B. langsamer, trauriger Trap" aria-label="Beat beschreiben"><button id="gen">Beat erzeugen</button></div>
+<div class="grid" id="grid"></div>
+</details></section><button id="micstop" hidden>● Mikrofon ist an. Tippen zum Stoppen</button></main>
+<script>
+const $=id=>document.getElementById(id);
+let songs=[],cur,db,timer,step=0,ac;
+try{songs=JSON.parse(localStorage.getItem('songs'))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem('songs',JSON.stringify(songs))}catch(e){}};
+try{const r=indexedDB.open('beats',1);r.onupgradeneeded=()=>r.result.createObjectStore('b');r.onsuccess=()=>{db=r.result}}catch(e){}
+const mem={};
+function list(){$('songs').textContent='';if(!songs.length)$('songs').textContent='Noch keine Songs. Leg deinen ersten an.';
+songs.forEach(s=>{const b=document.createElement('button');b.className='song';b.textContent=s.title||'Ohne Titel';b.onclick=()=>open(s);$('songs').append(b)})}
+function show(f){const p=$('player');if(p.src)URL.revokeObjectURL(p.src);p.removeAttribute('src');p.hidden=!f;if(f)p.src=URL.createObjectURL(f);$('bn').textContent=f?f.name:'Noch kein Beat verknüpft.'}
+function open(s){cur=s;$('list').hidden=true;$('edit').hidden=false;$('title').value=s.title;if(s.html==null){const d=document.createElement('div');d.textContent=s.text;s.html=d.innerHTML}$('text').innerHTML=s.html;up(s);notes();$('yturl').value=s.yt||'';video(s.yt);$('bpm').value=s.bpm;$('bv').textContent=s.bpm;grid();show(mem[s.id]);
+if(!mem[s.id]&&db){const q=db.transaction('b').objectStore('b').get(s.id);q.onsuccess=()=>{if(cur===s&&q.result)show(q.result)}}}
+$('new').onclick=()=>{const s={id:String(Date.now()),title:'',text:'',bpm:90,pat:[[1,0,0,0,1,0,0,0],[0,0,1,0,0,0,1,0],[1,1,1,1,1,1,1,1]]};songs.unshift(s);save();open(s)};
+$('back').onclick=()=>{stop();$('player').pause();$('edit').hidden=true;$('list').hidden=false;list()};
+let sure;$('del').onclick=()=>{if(!sure){sure=1;$('del').textContent='Wirklich löschen?';setTimeout(()=>{sure=0;$('del').textContent='Song löschen'},3000);return}
+sure=0;$('del').textContent='Song löschen';songs=songs.filter(s=>s!==cur);if(db)db.transaction('b','readwrite').objectStore('b').delete(cur.id);save();$('back').onclick()};
+$('title').oninput=e=>{cur.title=e.target.value;save()};
+const keep=()=>{cur.html=$('text').innerHTML;save()};$('text').oninput=keep;
+$('text').onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};$('text').ondrop=e=>e.preventDefault();
+function plain(){const ex=(c,v)=>document.execCommand(c,false,v);ex('styleWithCSS',true);ex('removeFormat');ex('foreColor','#010203');ex('hiliteColor','#040506');
+$('text').querySelectorAll('[style],font').forEach(el=>{if(el.style.color=='rgb(1, 2, 3)'||el.getAttribute('color')=='#010203')el.style.color='',el.removeAttribute('color');if(el.style.backgroundColor=='rgb(4, 5, 6)')el.style.backgroundColor=''});keep()}
+$('mark').onpointerdown=$('mark').onmousedown=e=>e.preventDefault();
+$('mark').onclick=()=>{const p=$('player'),t=now(),m=document.createElement('span');m.className='m';m.contentEditable='false';m.dataset.t=t;m.textContent='▶ '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+const s=getSelection();let r=s.rangeCount&&s.getRangeAt(0);if(!r||!$('text').contains(r.startContainer)){r=document.createRange();r.selectNodeContents($('text'))}r.collapse(false);r.insertNode(m);r.setStartAfter(m);r.collapse(true);s.removeAllRanges();s.addRange(r);keep()};
+$('text').onclick=e=>{const m=e.target.closest('.m'),p=$('player');if(m)seek(+m.dataset.t)};
+$('gen').onclick=()=>{const d=$('desc').value.toLowerCase(),has=x=>new RegExp(x).test(d),bits=x=>[...x].map(Number),none='0000000000000000';
+let [b,k,s,hh,sw]=has('trap|drill')?[140,'1000000100100000','0000000010000000','1111111111101111',0]:has('house|techno|dance|party')?[124,'1000100010001000','0000100000001000','0010001000100010',0]:has('rock|punk|pop')?[112,'1000000010100000','0000100000001000','1010101010101010',0]:has('lofi|lo-fi|chill|ruhig|balla')?[76,'1000000001100000','0000100000001000','1010101010101010',.35]:[90,'1010000000110000','0000100000001000','1010101010101010',.25];
+if(has('langsam'))b-=16;if(has('schnell'))b+=18;const n=d.match(/(\d{2,3}) ?bpm/);if(n)b=+n[1];
+cur.bpm=Math.min(180,Math.max(60,b));cur.swing=sw;cur.room=has('lofi|chill|traurig|balla')?.45:.2;cur.hell=has('fröhlich|happy|hell|sommer|gute laune');
+cur.pat=[bits(k),bits(s),bits(hh),bits(has('ohne bass')?none:'1000001010000010'),bits(has('ohne melodie')?none:'1000001000100100'),bits(has('ohne akkorde')?none:'1000100010001000')];
+$('bpm').value=cur.bpm;$('bv').textContent=cur.bpm;save();grid();if(timer){stop();start()}};
+document.querySelectorAll('#tools button[data-c]').forEach(b=>{b.onpointerdown=b.onmousedown=e=>e.preventDefault();b.onclick=()=>{if(b.dataset.c=='removeFormat')return plain();document.execCommand('styleWithCSS',false,true);document.execCommand(b.dataset.c,false,b.dataset.v);keep()}});
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;mem[cur.id]=f;show(f);if(db)db.transaction('b','readwrite').objectStore('b').put(f,cur.id);e.target.value=''};
+const NAMES=['Kick','Snare','Hi-Hat','Bass','Melodie','Akkorde'],VOL=[.9,.6,.3,.5,.3,.25];
+function up(s){s.pat=s.pat.map(p=>p.length==8?p.flatMap(v=>[v,0]):p);while(s.pat.length<6)s.pat.push(Array(16).fill(0));s.vol=s.vol||VOL.slice();s.swing=s.swing||0;s.room=s.room??.2}
+function grid(){const g=$('grid');g.textContent='';
+const slider=(label,val,max,set)=>{const l=document.createElement('label'),i=document.createElement('input');l.className='mix';i.type='range';i.max=max;i.step=.01;i.value=val;i.oninput=()=>{set(+i.value);save()};l.append(label,i);g.append(l)};
+slider('Swing',cur.swing,.6,v=>cur.swing=v);slider('Hall',cur.room,.8,v=>{cur.room=v;if(wet)wet.gain.value=v});
+NAMES.forEach((n,r)=>{slider(n,cur.vol[r],1,v=>cur.vol[r]=v);
+for(let i=0;i<16;i++){const b=document.createElement('button');b.dataset.s=i;b.className=cur.pat[r][i]?'on':(i%4?'':'beat');b.ariaLabel=n+' Schritt '+(i+1);b.onclick=()=>{cur.pat[r][i]^=1;b.classList.toggle('on');save()};g.append(b)}})}
+let bus,wet,noise,next;
+function init(){ac=new AudioContext();const c=ac.createDynamicsCompressor();c.connect(ac.destination);bus=ac.createGain();bus.gain.value=.8;bus.connect(c);
+const len=ac.sampleRate*1.5,ir=ac.createBuffer(2,len,ac.sampleRate);for(let k=0;k<2;k++){const a=ir.getChannelData(k);for(let i=0;i<len;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+const rv=ac.createConvolver();rv.buffer=ir;wet=ac.createGain();wet.connect(rv);rv.connect(c);
+noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
+function voice(t,vol,dur,freq,type,o={}){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(vol,.001),t+(o.att||.004));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+let s;if(type=='noise'){s=ac.createBufferSource();s.buffer=noise}else{s=ac.createOscillator();s.type=type;s.frequency.setValueAtTime(freq,t);if(o.drop)s.frequency.exponentialRampToValueAtTime(o.drop,t+.12)}
+let out=s;if(o.f){const f=ac.createBiquadFilter();f.type=o.ft||'lowpass';f.frequency.value=o.f;s.connect(f);out=f}
+out.connect(g);g.connect(bus);if(o.send)g.connect(wet);s.start(t);s.stop(t+dur+.02)}
+function hit(r,i,t){const v=cur.vol[r],c=Math.floor(i/4),hell=cur.hell,root=(hell?[65.4,49,55,43.65]:[55,43.65,65.4,49])[c],
+chord=(hell?[[262,330,392],[247,294,392],[220,262,330],[220,262,349]]:[[220,262,330],[220,262,349],[262,330,392],[247,294,392]])[c];
+if(r==0)voice(t,v,.35,160,'sine',{drop:45});
+if(r==1){voice(t,v,.18,0,'noise',{f:1800,ft:'bandpass',send:1});voice(t,v*.5,.1,190,'triangle')}
+if(r==2)voice(t,v*(i%2?.6:1),.05,0,'noise',{f:8000,ft:'highpass'});
+if(r==3){voice(t,v,.4,root,'sine');voice(t,v*.4,.3,root*2,'sawtooth',{f:400})}
+if(r==4)voice(t,v,.4,chord[[0,1,2,1][i%4]]*2,'triangle',{send:1});
+if(r==5)chord.forEach(n=>voice(t,v*.4,1.2,n,'sawtooth',{f:1100,att:.08,send:1}))}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Abspielen'}
+function start(){if(!ac)init();ac.resume();wet.gain.value=cur.room;step=0;next=ac.currentTime+.05;$('play').textContent='Stoppen';
+timer=setInterval(()=>{while(next<ac.currentTime+.12){const i=step%16,d=15/cur.bpm,t=next+(i%2?d*cur.swing:0);cur.pat.forEach((p,r)=>p[i]&&hit(r,i,t));
+setTimeout(()=>timer&&document.querySelectorAll('#grid button').forEach(b=>b.classList.toggle('now',b.dataset.s==i)),Math.max(0,(t-ac.currentTime)*1000));next+=d;step++}},25)}
+$('play').onclick=()=>timer?stop():start();
+$('bpm').oninput=e=>{cur.bpm=+e.target.value;$('bv').textContent=cur.bpm;save();if(timer){stop();start()}};
+function notes(){const pad=$('pad');pad.querySelectorAll('.note').forEach(n=>n.remove());(cur.notes=cur.notes||[]).forEach(o=>{
+const n=document.createElement('div'),bar=document.createElement('div'),x=document.createElement('button'),t=document.createElement('textarea');n.className='note';bar.className='bar';bar.append('⠿',x);x.textContent='✕';x.ariaLabel='Zettel löschen';t.value=o.text;t.ariaLabel='Notiz';n.append(bar,t);pad.append(n);
+const put=()=>{n.style.left='calc((100% - 150px) * '+o.x+')';n.style.top=o.y+'px'};put();t.oninput=()=>{o.text=t.value;save()};
+let armed;x.onclick=()=>{if(o.text&&!armed){armed=1;x.textContent='Löschen?';return}cur.notes.splice(cur.notes.indexOf(o),1);save();notes()};
+bar.onpointerdown=e=>{if(e.target===x)return;const sx=e.clientX,sy=e.clientY,ox=o.x,oy=o.y,w=pad.clientWidth-150;bar.setPointerCapture(e.pointerId);
+bar.onpointermove=m=>{o.x=Math.min(1,Math.max(0,ox+(m.clientX-sx)/w));o.y=Math.min(pad.clientHeight-40,Math.max(0,oy+m.clientY-sy));put()};
+bar.onpointerup=bar.onpointercancel=()=>{bar.onpointermove=null;save()}}})}
+$('addnote').onclick=()=>{cur.notes.push({x:1,y:Math.max(10,-$('pad').getBoundingClientRect().top+80),text:''});save();notes()};
+$('look').onclick=async()=>{const w=$('word').value.trim();if(!w)return;$('dict').href='https://www.dict.cc/?s='+encodeURIComponent(w);$('res').textContent='Suche …';
+try{const r=await(await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(w)+'&langpair='+$('dir').value)).json();if(r.responseStatus!=200)throw 0;$('res').textContent=r.responseData.translatedText}catch(e){$('res').textContent='Übersetzung hier nicht möglich. Nutze den Link zu dict.cc.'}};
+let rec,listening=false;
+function micOff(){listening=false;if(rec)rec.abort();rec=null;$('micstop').hidden=true;$('micgo').hidden=true}
+$('micask').onclick=()=>$('micgo').hidden=false;
+$('micstop').onclick=()=>{listening=false;if(rec)rec.stop();$('micstop').hidden=true};
+$('micgo').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;micOff();if(!R){$('mics').textContent='Dieser Browser kann kein Diktat. Probier die Seite in Chrome.';return}
+const song=cur,p=$('player'),r=rec=new R();let at=null;r.lang=$('lang').value;r.continuous=true;r.interimResults=true;listening=true;
+r.onresult=e=>{if(cur!==song)return;for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i];if(at===null)at=now();if(!res.isFinal){$('mics').textContent=res[0].transcript;continue}
+const line=document.createElement('div'),m=document.createElement('span');m.className='m';m.contentEditable='false';m.dataset.t=at;m.textContent='▶ '+Math.floor(at/60)+':'+String(at%60).padStart(2,'0');line.append(m,' '+res[0].transcript.trim());$('text').append(line);at=null;$('mics').textContent='';keep()}};
+r.onerror=e=>{if(e.error!='no-speech'){listening=false;$('mics').textContent='Das Mikrofon oder die Erkennung ist hier nicht verfügbar ('+e.error+').'}};
+r.onend=()=>{if(listening&&rec===r){try{r.start()}catch(e){micOff()}}else $('micstop').hidden=true};
+try{r.start();$('micstop').hidden=false;if(yt&&(p.hidden||p.paused))cmd('playVideo');else if(!p.hidden)p.play()}catch(e){micOff()}};
+const goBack=$('back').onclick;$('back').onclick=()=>{micOff();goBack()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)micOff()});
+let yt,ytTime=0;
+const useYt=()=>yt&&($('player').hidden||$('player').paused);
+const now=()=>Math.floor(useYt()?ytTime:$('player').hidden?0:$('player').currentTime);
+const cmd=(func,args=[])=>yt&&yt.contentWindow.postMessage(JSON.stringify({event:'command',func,args}),'*');
+function seek(t){if(useYt()){cmd('seekTo',[t,true]);cmd('playVideo')}else if(!$('player').hidden){$('player').currentTime=t;$('player').play()}}
+function video(url){$('ytbox').textContent='';$('ytmsg').textContent='';yt=null;ytTime=0;if(!url)return;
+const id=(url.match(/(?:youtu\.be\/|[?&]v=|shorts\/|live\/|embed\/)([\w-]{11})/)||[])[1];if(!id){$('ytmsg').textContent='Das sieht nicht wie ein YouTube-Link aus.';return}
+const f=yt=document.createElement('iframe');f.referrerPolicy='strict-origin-when-cross-origin';f.allow='autoplay; encrypted-media';f.title='YouTube-Beat';
+f.src='https://www.youtube-nocookie.com/embed/'+id+'?enablejsapi=1&playsinline=1&loop=1&playlist='+id;f.onload=()=>f.contentWindow.postMessage('{"event":"listening"}','*');$('ytbox').append(f)}
+addEventListener('message',e=>{if(!yt||e.source!==yt.contentWindow)return;try{const d=JSON.parse(e.data);if(d.info&&d.info.currentTime!=null)ytTime=d.info.currentTime}catch(x){}});
+$('ytgo').onclick=()=>{cur.yt=$('yturl').value.trim();save();video(cur.yt)};
+const goBack2=$('back').onclick;$('back').onclick=()=>{video();goBack2()};
+list();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
